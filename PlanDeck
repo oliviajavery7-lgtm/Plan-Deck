@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanDeck — Psych Club Study & Time Management</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Tone.js for gentle focus chime & alert sounds -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f6f8f7;
+      --bg-surface: #ffffff;
+      --bg-subtle: #edf2ef;
+      --text-main: #18231e;
+      --text-muted: #52635b;
+      --accent: #2f7d63;
+      --accent-hover: #24634e;
+      --accent-soft: #e0f2ec;
+      --border-color: #dce5e0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .subtle-bg {
+      background-color: var(--bg-subtle);
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .accent-soft-bg {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .accent-border {
+      border-color: var(--accent);
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .custom-border {
+      border-color: var(--border-color);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(130, 145, 138, 0.35);
+      border-radius: 9999px;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 2.5s infinite ease-in-out;
+    }
+
+    /* Markdown formatting for AI output */
+    .ai-prose h3 { font-weight: 700; font-size: 1.05rem; margin-top: 0.9rem; margin-bottom: 0.35rem; color: var(--accent); }
+    .ai-prose p { margin-bottom: 0.6rem; line-height: 1.6; }
+    .ai-prose ul, .ai-prose ol { margin-left: 1.25rem; margin-bottom: 0.75rem; list-style-type: disc; }
+    .ai-prose li { margin-bottom: 0.3rem; }
+    .ai-prose strong { font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Urgent Reminder Banner (Dynamic) -->
+  <div id="urgentBanner" class="hidden px-4 py-2.5 text-sm font-medium flex items-center justify-between gap-3 shadow-sm" style="background-color: var(--accent); color: #fff;">
+    <div class="flex items-center gap-2.5 max-w-6xl mx-auto w-full">
+      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/20 shrink-0">
+        <i class="fa-solid fa-bell text-xs"></i>
+      </span>
+      <span id="urgentBannerText" class="truncate">Reminder: AP Psych Chapter 4 Quiz is due soon!</span>
+      <button onclick="switchTab('dashboard')" class="ml-auto shrink-0 text-xs font-semibold underline hover:opacity-90">View Task</button>
+      <button onclick="dismissBanner()" class="p-1 hover:bg-white/20 rounded-lg" aria-label="Dismiss banner">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Header & Navigation -->
+  <header class="surface-card sticky top-0 z-30 border-b shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+        <div class="w-10 h-10 rounded-xl accent-bg flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-brain text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-xl tracking-tight">PlanDeck</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft-bg">Psych Club</span>
+          </div>
+          <p class="text-xs muted-text hidden sm:block">Smart study pacing, brain breaks & AI tutoring</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Points Badge + Theme Customizer -->
+      <div class="flex items-center gap-2.5">
+        <!-- Points Pill -->
+        <button onclick="switchTab('ai-tutor')" title="Click to spend points in AI Study Tool" class="flex items-center gap-2 px-3.5 py-2 rounded-xl accent-soft-bg font-semibold text-sm hover:opacity-90 transition cursor-pointer">
+          <i class="fa-solid fa-star text-amber-500"></i>
+          <span id="pointsDisplay">50</span>
+          <span class="hidden sm:inline text-xs font-medium opacity-80">pts</span>
+        </button>
+
+        <!-- Theme Personalizer Button -->
+        <button onclick="toggleThemeModal(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-xl border custom-border hover:opacity-80 text-sm font-medium transition cursor-pointer">
+          <i class="fa-solid fa-palette accent-text"></i>
+          <span class="hidden md:inline">Customize Colors</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t custom-border">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 accent-border accent-text whitespace-nowrap transition">
+        <i class="fa-solid fa-layer-group"></i>
+        <span>Deck & Planner</span>
+        <span id="navPendingBadge" class="text-xs px-2 py-0.5 rounded-full accent-soft-bg">0</span>
+      </button>
+      <button onclick="switchTab('focus')" id="tab-focus" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent muted-text hover:opacity-80 whitespace-nowrap transition">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <span>Focus & Brain Breaks</span>
+      </button>
+      <button onclick="switchTab('ai-tutor')" id="tab-ai-tutor" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent muted-text hover:opacity-80 whitespace-nowrap transition">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>AI Study Tool</span>
+        <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600">Spend Pts</span>
+      </button>
+      <button onclick="switchTab('alerts')" id="tab-alerts" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent muted-text hover:opacity-80 whitespace-nowrap transition">
+        <i class="fa-solid fa-paper-plane"></i>
+        <span>SMS & Email Alerts</span>
+        <span id="alertStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 hidden"></span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: DASHBOARD (DECK & PLANNER)          -->
+    <!-- ========================================== -->
+    <section id="view-dashboard" class="space-y-6">
+
+      <!-- Top Summary Row: Tonight's Workload & Brain Break Calculator + Active Reminders -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Tonight's Study Time & Built-In Brain Breaks Card -->
+        <div class="lg:col-span-7 surface-card rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg accent-soft-bg flex items-center justify-center">
+                  <i class="fa-solid fa-clock"></i>
+                </span>
+                <h2 class="font-display font-bold text-lg">Tonight's Study Estimate & Brain Breaks</h2>
+              </div>
+              <span class="text-xs font-medium px-2.5 py-1 rounded-full subtle-bg muted-text">Cognitive Pacing</span>
+            </div>
+            <p class="text-sm muted-text mb-4">
+              Based on your active tasks due soon, PlanDeck automatically builds in short psychology-backed brain breaks every 30 minutes so you don't burn out.
+            </p>
+
+            <!-- Metrics Grid -->
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <div class="subtle-bg rounded-xl p-3.5 text-center">
+                <div class="text-xs muted-text font-medium mb-1">Active Study</div>
+                <div id="estStudyMins" class="font-display font-extrabold text-xl sm:text-2xl accent-text">0m</div>
+              </div>
+              <div class="subtle-bg rounded-xl p-3.5 text-center">
+                <div class="text-xs muted-text font-medium mb-1">Brain Breaks</div>
+                <div id="estBreakMins" class="font-display font-extrabold text-xl sm:text-2xl text-amber-600">0m</div>
+                <div id="estBreakCount" class="text-[11px] muted-text">0 breaks</div>
+              </div>
+              <div class="subtle-bg rounded-xl p-3.5 text-center border accent-border">
+                <div class="text-xs muted-text font-medium mb-1">Total Tonight</div>
+                <div id="estTotalTime" class="font-display font-extrabold text-xl sm:text-2xl">0m</div>
+                <div id="estFinishTime" class="text-[11px] muted-text">Done by --:--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Pacing Bar -->
+          <div>
+            <div class="flex justify-between text-xs font-medium muted-text mb-1.5">
+              <span>Recommended Pacing Ratio (Focus vs. Brain Reset)</span>
+              <button onclick="switchTab('focus')" class="accent-text font-semibold hover:underline">Start Guided Timer →</button>
+            </div>
+            <div id="pacingTimelineBar" class="w-full h-3.5 rounded-full subtle-bg overflow-hidden flex gap-0.5 p-0.5">
+              <div class="h-full rounded-full accent-bg w-full opacity-30"></div>
+            </div>
+            <p id="psychTipMini" class="text-xs muted-text mt-2.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-lightbulb text-amber-500"></i>
+              <span><strong>Psych Tip:</strong> Spacing study blocks with 5-minute rest intervals boosts memory consolidation (Spacing Effect).</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Homepage Priority Reminders Card -->
+        <div class="lg:col-span-5 surface-card rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center">
+                <i class="fa-solid fa-bell"></i>
+              </span>
+              <h2 class="font-display font-bold text-lg">Priority Reminders</h2>
+            </div>
+            <button onclick="switchTab('alerts')" class="text-xs font-semibold accent-text hover:underline">
+              <i class="fa-solid fa-mobile-screen-button mr-1"></i>Alert Settings
+            </button>
+          </div>
+
+          <div id="homepageRemindersList" class="space-y-2.5 flex-1 overflow-y-auto max-h-56 pr-1">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="mt-3 pt-3 border-t custom-border flex items-center justify-between text-xs muted-text">
+            <span><i class="fa-solid fa-shield-halved mr-1 accent-text"></i>On-time = 100% pts | Late = 50% pts</span>
+            <span id="completedCountLabel" class="font-semibold">0 Completed</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Grid: Add New Card Form + Task Deck List -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Add Assignment / Quiz / Test Form -->
+        <div class="lg:col-span-4 surface-card rounded-2xl p-5 sm:p-6 shadow-sm">
+          <h3 class="font-display font-bold text-lg mb-1">Add to Your Deck</h3>
+          <p class="text-xs muted-text mb-4">Schedule homework, quizzes, tests, or Psych Club tasks.</p>
+
+          <form id="addTaskForm" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Title / Topic *</label>
+              <input type="text" id="taskTitle" required placeholder="e.g., AP Psych Conditioning Quiz"
+                class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Category</label>
+                <select id="taskType" class="w-full px-3 py-2.5 rounded-xl border custom-border surface-card text-sm focus:outline-none">
+                  <option value="Assignment">Assignment</option>
+                  <option value="Quiz">Quiz</option>
+                  <option value="Test">Test / Exam</option>
+                  <option value="Psych Club">Psych Club</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Est. Time (mins)</label>
+                <input type="number" id="taskDuration" min="5" max="480" step="5" value="30" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Due Date & Time *</label>
+              <input type="datetime-local" id="taskDueDate" required
+                class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Reward Points</label>
+                <input type="number" id="taskPoints" min="5" max="200" step="5" value="20" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm focus:outline-none" />
+              </div>
+              <div class="flex items-center gap-2 pb-2">
+                <input type="checkbox" id="taskTonight" checked class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+                <label for="taskTonight" class="text-xs font-medium cursor-pointer">Include in Tonight's Study</label>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl accent-bg font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer mt-2">
+              <i class="fa-solid fa-plus"></i>
+              <span>Add Card to Deck</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Active & Completed Tasks Deck -->
+        <div class="lg:col-span-8 space-y-4">
+          <!-- Filter Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="setTaskFilter('all')" id="filter-all" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold accent-bg transition">All Active</button>
+              <button onclick="setTaskFilter('tonight')" id="filter-tonight" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold surface-card muted-text hover:opacity-80 transition">Tonight's Plan</button>
+              <button onclick="setTaskFilter('completed')" id="filter-completed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold surface-card muted-text hover:opacity-80 transition">Completed</button>
+            </div>
+            <button onclick="seedDemoTasks()" class="text-xs font-medium muted-text hover:underline">
+              <i class="fa-solid fa-rotate-right mr-1"></i>Load Sample Psych Tasks
+            </button>
+          </div>
+
+          <!-- Task Cards Container -->
+          <div id="taskListContainer" class="space-y-3">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: FOCUS TIMER & BRAIN BREAKS          -->
+    <!-- ========================================== -->
+    <section id="view-focus" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="surface-card rounded-3xl p-6 sm:p-8 shadow-sm text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full accent-soft-bg text-xs font-bold uppercase tracking-wider mb-4">
+          <i class="fa-solid fa-brain"></i>
+          <span id="timerModeBadge">Focus Session</span>
+        </div>
+
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl mb-2">Guided Study & Brain Reset Timer</h2>
+        <p class="text-sm muted-text max-w-xl mx-auto mb-6">
+          Work in focused bursts, then take a structured psychological brain break to restore prefrontal cortex attention.
+        </p>
+
+        <!-- Mode Selector Pills -->
+        <div class="flex flex-wrap justify-center gap-2 mb-6">
+          <button onclick="setTimerPreset(25, 'focus')" class="px-4 py-2 rounded-xl text-xs font-semibold surface-card hover:accent-border transition cursor-pointer">25m Focus</button>
+          <button onclick="setTimerPreset(45, 'focus')" class="px-4 py-2 rounded-xl text-xs font-semibold surface-card hover:accent-border transition cursor-pointer">45m Deep Study</button>
+          <button onclick="setTimerPreset(5, 'break')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 transition cursor-pointer">5m Brain Break</button>
+          <button onclick="setTimerPreset(10, 'break')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 transition cursor-pointer">10m Full Reset</button>
+        </div>
+
+        <!-- Timer Display -->
+        <div class="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto rounded-full border-8 custom-border flex flex-col items-center justify-center mb-6 shadow-inner">
+          <div id="timerClockDisplay" class="font-display font-extrabold text-5xl sm:text-6xl tracking-tight">25:00</div>
+          <div id="timerActiveTaskLabel" class="text-xs muted-text mt-2 max-w-[170px] truncate">General Study Session</div>
+        </div>
+
+        <!-- Link a Task Dropdown -->
+        <div class="max-w-sm mx-auto mb-6">
+          <label class="block text-xs font-semibold muted-text mb-1">Working on task:</label>
+          <select id="timerTaskSelect" onchange="updateTimerSelectedTask()" class="w-full px-3.5 py-2.5 rounded-xl border custom-border surface-card text-sm">
+            <option value="">-- Select an active assignment --</option>
+          </select>
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="flex items-center justify-center gap-3">
+          <button id="timerStartBtn" onclick="toggleTimer()" class="px-7 py-3.5 rounded-2xl accent-bg font-bold text-sm shadow-md flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-play"></i>
+            <span>Start Session</span>
+          </button>
+          <button onclick="resetTimer()" class="px-5 py-3.5 rounded-2xl border custom-border font-semibold text-sm hover:opacity-80 cursor-pointer">
+            <i class="fa-solid fa-arrow-rotate-left mr-1"></i>Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Brain Break Activity Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="surface-card rounded-2xl p-5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center mb-3">
+            <i class="fa-solid fa-wind"></i>
+          </div>
+          <h3 class="font-display font-bold text-base mb-1">4-4-4-4 Box Breathing</h3>
+          <p class="text-xs muted-text leading-relaxed">Inhale 4s, hold 4s, exhale 4s, hold 4s. Lowers cortisol and resets test anxiety in under 2 minutes.</p>
+        </div>
+        <div class="surface-card rounded-2xl p-5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center mb-3">
+            <i class="fa-solid fa-eye"></i>
+          </div>
+          <h3 class="font-display font-bold text-base mb-1">20-20-20 Eye & Mind Rest</h3>
+          <p class="text-xs muted-text leading-relaxed">Look 20 feet away for 20 seconds every 20 minutes. Prevents cognitive fatigue during heavy reading.</p>
+        </div>
+        <div class="surface-card rounded-2xl p-5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center mb-3">
+            <i class="fa-solid fa-person-walking"></i>
+          </div>
+          <h3 class="font-display font-bold text-base mb-1">Active Recall Walk</h3>
+          <p class="text-xs muted-text leading-relaxed">Stand up, stretch, and explain one psych concept out loud without looking at your notes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: AI STUDY TOOL (POINT-UNLOCKED)      -->
+    <!-- ========================================== -->
+    <section id="view-ai-tutor" class="hidden space-y-6">
+      <!-- Top Points & Explanation Banner -->
+      <div class="surface-card rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 text-xs font-bold">Reward Store & AI Tutor</span>
+            <h2 class="font-display font-extrabold text-xl">PlanDeck AI Study Assistant</h2>
+          </div>
+          <p class="text-sm muted-text">
+            Complete your assignments on time to earn points, then spend them here for custom study schedules or step-by-step homework help!
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="px-4 py-2.5 rounded-2xl accent-soft-bg text-right">
+            <div class="text-[11px] font-semibold uppercase opacity-80">Available Balance</div>
+            <div class="font-display font-extrabold text-xl"><i class="fa-solid fa-star text-amber-500 mr-1"></i><span id="aiTabPointsBalance">50</span> pts</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: AI Tools Selector & Input -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Tool 1: Generate Custom Study Plan (25 pts) -->
+          <div class="surface-card rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-display font-bold text-base flex items-center gap-2">
+                <i class="fa-solid fa-calendar-check accent-text"></i>
+                <span>1. Smart Study Plan Builder</span>
+              </h3>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 text-xs font-bold">25 pts</span>
+            </div>
+            <p class="text-xs muted-text mb-3">
+              Analyzes your current active assignments & tests in PlanDeck and generates a step-by-step study schedule with psychology memory techniques.
+            </p>
+            <input type="text" id="aiPlanFocusInput" placeholder="Optional focus (e.g., AP Psych Midterm on Friday)"
+              class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm mb-3 focus:outline-none" />
+            <button onclick="runAiStudyPlan()" id="btnAiPlan" class="w-full py-2.5 rounded-xl accent-bg font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Generate Study Plan (25 pts)</span>
+            </button>
+          </div>
+
+          <!-- Tool 2: Ask AI Tutor / Homework Helper (15 pts) -->
+          <div class="surface-card rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-display font-bold text-base flex items-center gap-2">
+                <i class="fa-solid fa-graduation-cap accent-text"></i>
+                <span>2. Ask AI Study Helper</span>
+              </h3>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 text-xs font-bold">15 pts</span>
+            </div>
+            <p class="text-xs muted-text mb-3">
+              Stuck on a tough concept or homework question? Ask for a clear breakdown, practice quiz questions, or memory mnemonics.
+            </p>
+            <textarea id="aiQuestionInput" rows="3" placeholder="e.g., Explain classical vs. operant conditioning with everyday high school examples..."
+              class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm mb-3 focus:outline-none"></textarea>
+            <button onclick="runAiTutorQuestion()" id="btnAiTutor" class="w-full py-2.5 rounded-xl accent-bg font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-sparkles"></i>
+              <span>Get AI Help (15 pts)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: AI Output Workspace -->
+        <div class="lg:col-span-7 surface-card rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col min-h-[380px]">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b custom-border">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg accent-soft-bg flex items-center justify-center text-xs">
+                <i class="fa-solid fa-robot"></i>
+              </span>
+              <h3 class="font-display font-bold text-base">AI Study Response</h3>
+            </div>
+            <button onclick="copyAiResponse()" id="copyAiBtn" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg subtle-bg hover:opacity-80 transition cursor-pointer">
+              <i class="fa-regular fa-copy mr-1"></i>Copy Notes
+            </button>
+          </div>
+
+          <div id="aiLoadingState" class="hidden flex-1 flex flex-col items-center justify-center text-center py-12">
+            <div class="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-600 rounded-full animate-spin mb-3"></div>
+            <p class="font-semibold text-sm">Building your personalized study guide...</p>
+            <p class="text-xs muted-text mt-1">Applying active recall & spaced repetition principles</p>
+          </div>
+
+          <div id="aiOutputContainer" class="flex-1 ai-prose text-sm overflow-y-auto">
+            <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 muted-text">
+              <i class="fa-solid fa-brain text-3xl mb-3 opacity-40"></i>
+              <p class="font-semibold text-sm mb-1">Your AI Study Workspace is Ready</p>
+              <p class="text-xs max-w-md">
+                Choose either the <strong>Smart Study Plan Builder (25 pts)</strong> or <strong>Ask AI Study Helper (15 pts)</strong> on the left to unlock tailored study help.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: AUTOMATED SMS & EMAIL ALERTS        -->
+    <!-- ========================================== -->
+    <section id="view-alerts" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <!-- Contact & Alert Preferences Form -->
+        <div class="md:col-span-6 surface-card rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="w-9 h-9 rounded-xl accent-soft-bg flex items-center justify-center">
+              <i class="fa-solid fa-bell-concierge"></i>
+            </span>
+            <div>
+              <h2 class="font-display font-bold text-lg">Automated Study Alerts</h2>
+              <p class="text-xs muted-text">Get nudged before deadlines or if you fall behind</p>
+            </div>
+          </div>
+
+          <form id="alertSettingsForm" class="space-y-4 mt-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Phone Number (for SMS Reminders)</label>
+              <input type="tel" id="userPhoneInput" placeholder="(555) 234-5678"
+                class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Email Address (for Study Digests)</label>
+              <input type="email" id="userEmailInput" placeholder="student@highschool.edu"
+                class="w-full px-3.5 py-2.5 rounded-xl border custom-border bg-transparent text-sm focus:outline-none" />
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t custom-border">
+              <label class="block text-xs font-bold uppercase tracking-wider muted-text">Automatic Trigger Rules</label>
+
+              <label class="flex items-center justify-between p-2.5 rounded-xl subtle-bg cursor-pointer">
+                <span class="text-xs font-medium">24 Hours Before Due Date</span>
+                <input type="checkbox" id="rule24h" checked class="w-4 h-4 accent-emerald-600" />
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 rounded-xl subtle-bg cursor-pointer">
+                <span class="text-xs font-medium">2 Hours Before Deadline (Urgent Nudge)</span>
+                <input type="checkbox" id="rule2h" checked class="w-4 h-4 accent-emerald-600" />
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 rounded-xl subtle-bg cursor-pointer">
+                <span class="text-xs font-medium">Missed / Overdue Task Check-In</span>
+                <input type="checkbox" id="ruleOverdue" checked class="w-4 h-4 accent-emerald-600" />
+              </label>
+            </div>
+
+            <div class="flex gap-2.5 pt-2">
+              <button type="submit" class="flex-1 py-2.5 rounded-xl accent-bg font-semibold text-sm shadow-sm cursor-pointer">
+                Save Alert Settings
+              </button>
+              <button type="button" onclick="sendTestAlert()" class="px-4 py-2.5 rounded-xl border custom-border font-semibold text-xs hover:opacity-80 cursor-pointer">
+                Send Test Alert
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Live Simulated Alert Outbox & Log -->
+        <div class="md:col-span-6 surface-card rounded-2xl p-6 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-base flex items-center gap-2">
+              <i class="fa-solid fa-inbox accent-text"></i>
+              <span>Automated Alert Outbox</span>
+            </h3>
+            <button onclick="clearAlertLog()" class="text-xs muted-text hover:underline">Clear Log</button>
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-200 mb-3">
+            <strong>How it works:</strong> PlanDeck monitors your deadlines automatically in real time and dispatches alerts to your saved phone/email below (simulated live in-browser; ready to connect to Twilio/EmailJS when hosted).
+          </div>
+
+          <div id="alertOutboxList" class="space-y-2.5 flex-1 overflow-y-auto max-h-72 pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- THEME CUSTOMIZER MODAL                     -->
+  <!-- ========================================== -->
+  <div id="themeModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 shadow-xl border custom-border">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-palette accent-text text-lg"></i>
+          <h3 class="font-display font-bold text-lg">Personalize Your PlanDeck</h3>
+        </div>
+        <button onclick="toggleThemeModal(false)" class="w-8 h-8 rounded-full subtle-bg flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs muted-text mb-4">Pick a psychology-inspired preset theme or customize your own accent color.</p>
+
+      <!-- Preset Themes -->
+      <div class="grid grid-cols-2 gap-2.5 mb-5">
+        <button onclick="applyPresetTheme('sage')" class="p-3 rounded-2xl border custom-border text-left hover:scale-[1.01] transition cursor-pointer flex items-center gap-2.5" style="background:#f6f8f7; color:#18231e;">
+          <span class="w-6 h-6 rounded-full shrink-0" style="background:#2f7d63;"></span>
+          <div>
+            <div class="text-xs font-bold">Sage Calm</div>
+            <div class="text-[10px] opacity-70">Default Focus</div>
+          </div>
+        </button>
+
+        <button onclick="applyPresetTheme('lavender')" class="p-3 rounded-2xl border custom-border text-left hover:scale-[1.01] transition cursor-pointer flex items-center gap-2.5" style="background:#f7f5fb; color:#231c35;">
+          <span class="w-6 h-6 rounded-full shrink-0" style="background:#6d4aff;"></span>
+          <div>
+            <div class="text-xs font-bold">Lavender Mind</div>
+            <div class="text-[10px] opacity-70">Creative & Soft</div>
+          </div>
+        </button>
+
+        <button onclick="applyPresetTheme('terracotta')" class="p-3 rounded-2xl border custom-border text-left hover:scale-[1.01] transition cursor-pointer flex items-center gap-2.5" style="background:#fbf7f4; color:#2d1f18;">
+          <span class="w-6 h-6 rounded-full shrink-0" style="background:#c85a32;"></span>
+          <div>
+            <div class="text-xs font-bold">Warm Clay</div>
+            <div class="text-[10px] opacity-70">Cozy & Grounded</div>
+          </div>
+        </button>
+
+        <button onclick="applyPresetTheme('midnight')" class="p-3 rounded-2xl border border-slate-700 text-left hover:scale-[1.01] transition cursor-pointer flex items-center gap-2.5" style="background:#0f172a; color:#f1f5f9;">
+          <span class="w-6 h-6 rounded-full shrink-0" style="background:#38bdf8;"></span>
+          <div>
+            <div class="text-xs font-bold">Midnight Study</div>
+            <div class="text-[10px] opacity-70">Dark Mode</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Custom Accent Color Picker -->
+      <div class="p-3.5 rounded-2xl subtle-bg flex items-center justify-between mb-5">
+        <div>
+          <div class="text-xs font-bold">Custom Accent Color</div>
+          <div class="text-[11px] muted-text">Fine-tune buttons & highlights</div>
+        </div>
+        <input type="color" id="customAccentPicker" value="#2f7d63" onchange="applyCustomAccent(this.value)"
+          class="w-10 h-10 rounded-xl border-0 cursor-pointer bg-transparent" />
+      </div>
+
+      <button onclick="toggleThemeModal(false)" class="w-full py-2.5 rounded-xl accent-bg font-semibold text-sm cursor-pointer">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    // =========================================================
+    // STATE MANAGEMENT & LOCAL STORAGE
+    // =========================================================
+    const STORAGE_KEY = 'plandeck_psych_club_v1';
+
+    const PRESET_THEMES = {
+      sage: {
+        bgPrimary: '#f6f8f7',
+        bgSurface: '#ffffff',
+        bgSubtle: '#edf2ef',
+        textMain: '#18231e',
+        textMuted: '#52635b',
+        accent: '#2f7d63',
+        accentHover: '#24634e',
+        accentSoft: '#e0f2ec',
+        borderColor: '#dce5e0'
+      },
+      lavender: {
+        bgPrimary: '#f7f5fb',
+        bgSurface: '#ffffff',
+        bgSubtle: '#efebf7',
+        textMain: '#231c35',
+        textMuted: '#5e5478',
+        accent: '#6d4aff',
+        accentHover: '#5835e5',
+        accentSoft: '#ece7ff',
+        borderColor: '#e0d9f0'
+      },
+      terracotta: {
+        bgPrimary: '#fbf7f4',
+        bgSurface: '#ffffff',
+        bgSubtle: '#f3eae4',
+        textMain: '#2d1f18',
+        textMuted: '#6e584d',
+        accent: '#c85a32',
+        accentHover: '#a84724',
+        accentSoft: '#fbe8e0',
+        borderColor: '#e6d8cf'
+      },
+      midnight: {
+        bgPrimary: '#0f172a',
+        bgSurface: '#1e293b',
+        bgSubtle: '#293548',
+        textMain: '#f1f5f9',
+        textMuted: '#94a3b8',
+        accent: '#38bdf8',
+        accentHover: '#0284c7',
+        accentSoft: 'rgba(56, 189, 248, 0.16)',
+        borderColor: '#334155'
+      }
+    };
+
+    let appState = {
+      points: 50, // Starter points so students can test AI Study Tool right away
+      tasks: [],
+      theme: PRESET_THEMES.sage,
+      alerts: {
+        phone: '',
+        email: '',
+        rule24h: true,
+        rule2h: true,
+        ruleOverdue: true,
+        sentIds: [],
+        log: []
+      },
+      lastAiResponse: ''
+    };
+
+    let currentFilter = 'all';
+
+    // Initialize Default Sample Tasks if First Visit
+    function getDefaultTasks() {
+      const now = new Date();
+      const in3Hours = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+      const tomorrow = new Date(now.getTime() + 22 * 60 * 60 * 1000);
+      const in3Days = new Date(now.getTime() + 72 * 60 * 60 * 1000);
+
+      const toLocalISO = (d) => {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+
+      return [
+        {
+          id: 't-' + Date.now() + '-1',
+          title: 'AP Psych: Classical & Operant Conditioning Worksheet',
+          type: 'Assignment',
+          duration: 35,
+          dueDate: toLocalISO(in3Hours),
+          points: 20,
+          tonight: true,
+          completed: false,
+          earnedPoints: 0,
+          completedLate: false
+        },
+        {
+          id: 't-' + Date.now() + '-2',
+          title: 'Study for Brain Neurotransmitters Quiz',
+          type: 'Quiz',
+          duration: 45,
+          dueDate: toLocalISO(tomorrow),
+          points: 30,
+          tonight: true,
+          completed: false,
+          earnedPoints: 0,
+          completedLate: false
+        },
+        {
+          id: 't-' + Date.now() + '-3',
+          title: 'Psych Club: Prepare Icebreaker Slides on Memory Illusions',
+          type: 'Psych Club',
+          duration: 25,
+          dueDate: toLocalISO(in3Days),
+          points: 25,
+          tonight: false,
+          completed: false,
+          earnedPoints: 0,
+          completedLate: false
+        }
+      ];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...appState, ...parsed };
+        } else {
+          appState.tasks = getDefaultTasks();
+          saveState();
+        }
+      } catch (e) {
+        appState.tasks = getDefaultTasks();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================
+    // THEME CUSTOMIZATION
+    // =========================================================
+    function applyThemeObject(themeObj) {
+      const root = document.documentElement;
+      root.style.setProperty('--bg-primary', themeObj.bgPrimary);
+      root.style.setProperty('--bg-surface', themeObj.bgSurface);
+      root.style.setProperty('--bg-subtle', themeObj.bgSubtle);
+      root.style.setProperty('--text-main', themeObj.textMain);
+      root.style.setProperty('--text-muted', themeObj.textMuted);
+      root.style.setProperty('--accent', themeObj.accent);
+      root.style.setProperty('--accent-hover', themeObj.accentHover);
+      root.style.setProperty('--accent-soft', themeObj.accentSoft);
+      root.style.setProperty('--border-color', themeObj.borderColor);
+      document.getElementById('customAccentPicker').value = themeObj.accent;
+    }
+
+    function applyPresetTheme(key) {
+      if (!PRESET_THEMES[key]) return;
+      appState.theme = { ...PRESET_THEMES[key] };
+      applyThemeObject(appState.theme);
+      saveState();
+      showToast(`Applied ${key.charAt(0).toUpperCase() + key.slice(1)} theme!`, 'success');
+    }
+
+    function applyCustomAccent(hexColor) {
+      appState.theme.accent = hexColor;
+      appState.theme.accentHover = hexColor;
+      appState.theme.accentSoft = hexColor + '22';
+      applyThemeObject(appState.theme);
+      saveState();
+    }
+
+    function toggleThemeModal(show) {
+      const modal = document.getElementById('themeModal');
+      modal.classList.toggle('hidden', !show);
+    }
+
+    // =========================================================
+    // NAVIGATION & TABS
+    // =========================================================
+    function switchTab(tabName) {
+      const views = ['dashboard', 'focus', 'ai-tutor', 'alerts'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === tabName) {
+          btn.classList.add('accent-border', 'accent-text');
+          btn.classList.remove('border-transparent', 'muted-text');
+        } else {
+          btn.classList.remove('accent-border', 'accent-text');
+          btn.classList.add('border-transparent', 'muted-text');
+        }
+      });
+
+      if (tabName === 'focus') populateTimerTaskDropdown();
+      if (tabName === 'ai-tutor') {
+        document.getElementById('aiTabPointsBalance').textContent = appState.points;
+      }
+    }
+
+    // =========================================================
+    // SOUND CHIME (TONE.JS)
+    // =========================================================
+    function playGentleChime(type = 'success') {
+      try {
+        if (typeof Tone === 'undefined') return;
+        const synth = new Tone.Synth({
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.02, decay: 0.2, sustain: 0.1, release: 0.6 }
+        }).toDestination();
+        if (type === 'success') {
+          synth.triggerAttackRelease('C5', '8n');
+          setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 130);
+        } else {
+          synth.triggerAttackRelease('A4', '8n');
+        }
+      } catch (e) {
+        // Audio context blocked until user interaction
+      }
+    }
+
+    // =========================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const icon = type === 'success' ? 'fa-circle-check text-emerald-500'
+                 : type === 'warning' ? 'fa-triangle-exclamation text-amber-500'
+                 : 'fa-bell accent-text';
+      toast.className = 'pointer-events-auto surface-card rounded-2xl p-3.5 shadow-lg border custom-border flex items-center gap-3 text-xs font-medium transition-all';
+      toast.innerHTML = `
+        <i class="fa-solid ${icon} text-base shrink-0"></i>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 250);
+      }, 4000);
+    }
+
+    // =========================================================
+    // TASK MANAGEMENT & POINT SCORING (FULL VS HALF POINTS)
+    // =========================================================
+    document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('taskTitle').value.trim();
+      const type = document.getElementById('taskType').value;
+      const duration = parseInt(document.getElementById('taskDuration').value, 10) || 30;
+      const dueDate = document.getElementById('taskDueDate').value;
+      const points = parseInt(document.getElementById('taskPoints').value, 10) || 20;
+      const tonight = document.getElementById('taskTonight').checked;
+
+      if (!title || !dueDate) return;
+
+      const newTask = {
+        id: 't-' + Date.now(),
+        title,
+        type,
+        duration,
+        dueDate,
+        points,
+        tonight,
+        completed: false,
+        earnedPoints: 0,
+        completedLate: false
+      };
+
+      appState.tasks.unshift(newTask);
+      saveState();
+      renderAll();
+
+      document.getElementById('taskTitle').value = '';
+      showToast(`Added "${title}" to your deck!`, 'success');
+      checkAutomatedAlerts();
+    });
+
+    function toggleTaskComplete(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      if (!task.completed) {
+        // Determine if on-time or overdue
+        const now = new Date();
+        const due = new Date(task.dueDate);
+        const isLate = now > due;
+        const awarded = isLate ? Math.ceil(task.points * 0.5) : task.points;
+
+        task.completed = true;
+        task.completedLate = isLate;
+        task.earnedPoints = awarded;
+        appState.points += awarded;
+
+        playGentleChime(isLate ? 'warning' : 'success');
+        if (isLate) {
+          showToast(`Completed late! Earned half points (+${awarded} pts).`, 'warning');
+        } else {
+          showToast(`On-time completion! Earned full +${awarded} pts!`, 'success');
+        }
+      } else {
+        // Undo completion
+        appState.points = Math.max(0, appState.points - (task.earnedPoints || 0));
+        task.completed = false;
+        task.completedLate = false;
+        task.earnedPoints = 0;
+        showToast('Task marked incomplete; points adjusted.', 'info');
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function deleteTask(taskId) {
+      appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderAll();
+      showToast('Card removed from deck.', 'info');
+    }
+
+    function toggleTonightFlag(taskId) {
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.tonight = !task.tonight;
+      saveState();
+      renderAll();
+    }
+
+    function setTaskFilter(filter) {
+      currentFilter = filter;
+      ['all', 'tonight', 'completed'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold accent-bg transition cursor-pointer';
+        } else {
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold surface-card muted-text hover:opacity-80 transition cursor-pointer';
+        }
+      });
+      renderTaskList();
+    }
+
+    function seedDemoTasks() {
+      appState.tasks = [...getDefaultTasks(), ...appState.tasks];
+      saveState();
+      renderAll();
+      showToast('Loaded sample Psychology Club & class tasks!', 'success');
+    }
+
+    // =========================================================
+    // TONIGHT'S STUDY ESTIMATE & BUILT-IN BRAIN BREAKS
+    // =========================================================
+    function updateTonightEstimate() {
+      const tonightTasks = appState.tasks.filter(t => !t.completed && t.tonight);
+      const totalStudyMins = tonightTasks.reduce((sum, t) => sum + t.duration, 0);
+
+      // Psychology rule: 1 brain break (5 mins) after every 30 minutes of focus
+      const breakCount = totalStudyMins > 0 ? Math.floor((totalStudyMins - 1) / 30) : 0;
+      const breakMins = breakCount * 5;
+      const grandTotalMins = totalStudyMins + breakMins;
+
+      const formatMins = (m) => {
+        if (m < 60) return `${m}m`;
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
+      };
+
+      document.getElementById('estStudyMins').textContent = formatMins(totalStudyMins);
+      document.getElementById('estBreakMins').textContent = formatMins(breakMins);
+      document.getElementById('estBreakCount').textContent = `${breakCount} break${breakCount === 1 ? '' : 's'}`;
+      document.getElementById('estTotalTime').textContent = formatMins(grandTotalMins);
+
+      if (grandTotalMins > 0) {
+        const finish = new Date(Date.now() + grandTotalMins * 60000);
+        const timeStr = finish.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        document.getElementById('estFinishTime').textContent = `Done by ${timeStr}`;
+      } else {
+        document.getElementById('estFinishTime').textContent = 'All clear!';
+      }
+
+      // Render visual pacing timeline bar
+      const bar = document.getElementById('pacingTimelineBar');
+      if (totalStudyMins === 0) {
+        bar.innerHTML = `<div class="h-full rounded-full accent-bg w-full opacity-25"></div>`;
+      } else {
+        let blocksHtml = '';
+        let remaining = totalStudyMins;
+        while (remaining > 0) {
+          const chunk = Math.min(30, remaining);
+          const widthPct = (chunk / grandTotalMins) * 100;
+          blocksHtml += `<div style="width:${widthPct}%" class="h-full rounded-full accent-bg" title="${chunk}m Focus"></div>`;
+          remaining -= chunk;
+          if (remaining > 0) {
+            const breakPct = (5 / grandTotalMins) * 100;
+            blocksHtml += `<div style="width:${breakPct}%" class="h-full rounded-full bg-amber-400" title="5m Brain Break"></div>`;
+          }
+        }
+        bar.innerHTML = blocksHtml;
+      }
+    }
+
+    // =========================================================
+    // RENDER HOMEPAGE REMINDERS & TASK LIST
+    // =========================================================
+    function formatDueLabel(dueDateStr) {
+      const due = new Date(dueDateStr);
+      const now = new Date();
+      const diffMs = due - now;
+      const diffHrs = Math.round(diffMs / (1000 * 60 * 60));
+
+      const dateFormatted = due.toLocaleDateString([], { month: 'short', day: 'numeric' }) +
+        ' at ' + due.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+      if (diffMs < 0) {
+        return { text: `Overdue (${dateFormatted})`, status: 'overdue' };
+      } else if (diffHrs <= 24) {
+        return { text: `Due in ${Math.max(1, diffHrs)}h (${dateFormatted})`, status: 'urgent' };
+      } else {
+        return { text: `Due ${dateFormatted}`, status: 'normal' };
+      }
+    }
+
+    function renderPriorityReminders() {
+      const container = document.getElementById('homepageRemindersList');
+      const activeTasks = appState.tasks
+        .filter(t => !t.completed)
+        .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+      if (activeTasks.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 muted-text text-xs">
+            <i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-2 block"></i>
+            All caught up! Add a test or assignment below.
+          </div>
+        `;
+        document.getElementById('urgentBanner').classList.add('hidden');
+        return;
+      }
+
+      // Show top banner for most urgent task
+      const topTask = activeTasks[0];
+      const topDue = formatDueLabel(topTask.dueDate);
+      if (topDue.status === 'urgent' || topDue.status === 'overdue') {
+        document.getElementById('urgentBanner').classList.remove('hidden');
+        document.getElementById('urgentBannerText').textContent =
+          `${topDue.status === 'overdue' ? '⚠️ Overdue' : '⏰ Upcoming'}: "${topTask.title}" (${topDue.text})`;
+      }
+
+      container.innerHTML = activeTasks.slice(0, 4).map(t => {
+        const dueInfo = formatDueLabel(t.dueDate);
+        const badgeClass = dueInfo.status === 'overdue'
+          ? 'bg-rose-500/15 text-rose-600'
+          : dueInfo.status === 'urgent'
+          ? 'bg-amber-500/15 text-amber-700'
+          : 'accent-soft-bg';
+
+        return `
+          <div class="p-3 rounded-xl subtle-bg flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${badgeClass}">${t.type}</span>
+                <span class="text-xs font-semibold truncate">${escapeHtml(t.title)}</span>
+              </div>
+              <div class="text-[11px] muted-text">${dueInfo.text} • ${t.duration}m</div>
+            </div>
+            <button onclick="toggleTaskComplete('${t.id}')" title="Check off task" class="w-7 h-7 rounded-lg border custom-border surface-card hover:accent-bg flex items-center justify-center shrink-0 transition cursor-pointer">
+              <i class="fa-solid fa-check text-xs"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTaskList() {
+      const container = document.getElementById('taskListContainer');
+      let filtered = [...appState.tasks];
+
+      if (currentFilter === 'all') {
+        filtered = filtered.filter(t => !t.completed);
+      } else if (currentFilter === 'tonight') {
+        filtered = filtered.filter(t => !t.completed && t.tonight);
+      } else if (currentFilter === 'completed') {
+        filtered = filtered.filter(t => t.completed);
+      }
+
+      filtered.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="surface-card rounded-2xl p-8 text-center muted-text">
+            <i class="fa-solid fa-cards-blank text-3xl mb-2 opacity-40"></i>
+            <p class="font-semibold text-sm">No cards in this view</p>
+            <p class="text-xs mt-1">Add an assignment, quiz, or test on the left to start earning points!</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(task => {
+        const dueInfo = formatDueLabel(task.dueDate);
+        const isOverdue = !task.completed && dueInfo.status === 'overdue';
+        const potentialPts = isOverdue ? Math.ceil(task.points * 0.5) : task.points;
+
+        return `
+          <div class="surface-card rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${task.completed ? 'opacity-75' : ''}">
+            <div class="flex items-start gap-3 min-w-0">
+              <button onclick="toggleTaskComplete('${task.id}')"
+                class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition cursor-pointer ${task.completed ? 'accent-bg accent-border' : 'custom-border hover:accent-border'}">
+                ${task.completed ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+              </button>
+
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md accent-soft-bg">${task.type}</span>
+                  <h4 class="font-semibold text-sm ${task.completed ? 'line-through muted-text' : ''}">${escapeHtml(task.title)}</h4>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs muted-text">
+                  <span class="${isOverdue ? 'text-rose-600 font-semibold' : ''}">
+                    <i class="fa-regular fa-clock mr-1"></i>${dueInfo.text}
+                  </span>
+                  <span><i class="fa-solid fa-hourglass-start mr-1"></i>${task.duration} mins</span>
+                  ${task.completed
+                    ? `<span class="font-semibold ${task.completedLate ? 'text-amber-600' : 'text-emerald-600'}">
+                        +${task.earnedPoints} pts earned ${task.completedLate ? '(Half pts - Late)' : '(Full pts)'}
+                       </span>`
+                    : `<span class="font-semibold ${isOverdue ? 'text-amber-600' : 'accent-text'}">
+                        <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>${potentialPts} pts ${isOverdue ? '(50% late penalty)' : ''}
+                       </span>`
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+              ${!task.completed ? `
+                <button onclick="toggleTonightFlag('${task.id}')" title="Toggle Tonight's Study Plan"
+                  class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${task.tonight ? 'accent-soft-bg accent-border' : 'custom-border muted-text'}">
+                  <i class="fa-solid fa-moon mr-1"></i>Tonight
+                </button>
+              ` : ''}
+              <button onclick="deleteTask('${task.id}')" title="Delete task"
+                class="w-8 h-8 rounded-xl subtle-bg text-rose-500 hover:bg-rose-500/15 flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      document.getElementById('pointsDisplay').textContent = appState.points;
+      const aiPts = document.getElementById('aiTabPointsBalance');
+      if (aiPts) aiPts.textContent = appState.points;
+
+      const pendingCount = appState.tasks.filter(t => !t.completed).length;
+      const completedCount = appState.tasks.filter(t => t.completed).length;
+      document.getElementById('navPendingBadge').textContent = pendingCount;
+      document.getElementById('completedCountLabel').textContent = `${completedCount} Completed`;
+
+      updateTonightEstimate();
+      renderPriorityReminders();
+      renderTaskList();
+      renderAlertOutbox();
+    }
+
+    function dismissBanner() {
+      document.getElementById('urgentBanner').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================
+    // FOCUS TIMER & BRAIN BREAKS ENGINE
+    // =========================================================
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+    let timerMode = 'focus';
+
+    function setTimerPreset(minutes, mode) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerMode = mode;
+      timerSeconds = minutes * 60;
+      document.getElementById('timerModeBadge').textContent =
+        mode === 'focus' ? 'Focus Session' : 'Brain Reset Break';
+      document.getElementById('timerStartBtn').innerHTML = `<i class="fa-solid fa-play"></i><span>Start Session</span>`;
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timerSeconds / 60);
+      const secs = timerSeconds % 60;
+      document.getElementById('timerClockDisplay').textContent =
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('timerStartBtn');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.innerHTML = `<i class="fa-solid fa-play"></i><span>Resume</span>`;
+      } else {
+        btn.innerHTML = `<i class="fa-solid fa-pause"></i><span>Pause</span>`;
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            playGentleChime('success');
+            if (timerMode === 'focus') {
+              appState.points += 5;
+              saveState();
+              renderAll();
+              showToast('Focus block complete! +5 bonus focus points. Time for a 5m Brain Break!', 'success');
+              setTimerPreset(5, 'break');
+            } else {
+              showToast('Brain break finished! Ready for your next focus session.', 'info');
+              setTimerPreset(25, 'focus');
+            }
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      setTimerPreset(timerMode === 'focus' ? 25 : 5, timerMode);
+    }
+
+    function populateTimerTaskDropdown() {
+      const select = document.getElementById('timerTaskSelect');
+      const active = appState.tasks.filter(t => !t.completed);
+      select.innerHTML = `<option value="">-- General Study Session --</option>` +
+        active.map(t => `<option value="${escapeHtml(t.title)}">${escapeHtml(t.title)} (${t.duration}m)</option>`).join('');
+    }
+
+    function updateTimerSelectedTask() {
+      const val = document.getElementById('timerTaskSelect').value;
+      document.getElementById('timerActiveTaskLabel').textContent = val || 'General Study Session';
+    }
+
+    // =========================================================
+    // AI STUDY TOOL (POWERED BY GEMINI API & POINT SYSTEM)
+    // =========================================================
+    async function callGeminiWithBackoff(promptText, systemInstruction) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }],
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('Empty response');
+          return text;
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise(res => setTimeout(res, delays[attempt]));
+        }
+      }
+    }
+
+    function formatSimpleMarkdown(md) {
+      let html = escapeHtml(md)
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h3>$1</h3>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/^\* (.*$)/gim, '<li>$1</li>')
+        .replace(/^- (.*$)/gim, '<li>$1</li>');
+
+      html = html.replace(/(<li>.*<\/li>)/gms, '<ul>$1</ul>');
+      html = html.split('\n\n').map(p => p.startsWith('<h3>') || p.startsWith('<ul>') ? p : `<p>${p}</p>`).join('');
+      return html;
+    }
+
+    async function runAiStudyPlan() {
+      const cost = 25;
+      if (appState.points < cost) {
+        showToast(`You need ${cost} points for a Study Plan! Complete assignments on time to earn more.`, 'warning');
+        return;
+      }
+
+      const activeTasks = appState.tasks.filter(t => !t.completed);
+      const customFocus = document.getElementById('aiPlanFocusInput').value.trim();
+
+      const taskSummary = activeTasks.length > 0
+        ? activeTasks.map(t => `- ${t.title} (${t.type}, ${t.duration} mins, due ${t.dueDate})`).join('\n')
+        : 'No specific tasks listed yet; create a general high school AP Psychology study & review plan.';
+
+      const prompt = `Create a structured, encouraging study plan for a high school student.
+Focus note: ${customFocus || 'General upcoming deadlines'}
+Upcoming tasks:\n${taskSummary}
+
+Include:
+1. Prioritized order of tasks
+2. Built-in 5-minute brain breaks every 30 minutes
+3. Specific psychology-backed study strategies (like active recall, spaced repetition, or dual coding) tailored to these topics.`;
+
+      const systemPrompt = "You are PlanDeck AI, an encouraging high school Psychology Club study coach. Keep formatting clean with clear headings, bullet points, and practical student advice.";
+
+      await executeAiRequest(cost, prompt, systemPrompt);
+    }
+
+    async function runAiTutorQuestion() {
+      const cost = 15;
+      if (appState.points < cost) {
+        showToast(`You need ${cost} points to ask the AI Tutor! Complete assignments to earn more.`, 'warning');
+        return;
+      }
+
+      const question = document.getElementById('aiQuestionInput').value.trim();
+      if (!question) {
+        showToast('Please enter a topic or homework question first!', 'warning');
+        return;
+      }
+
+      const prompt = `Help a high school student understand and solve this question/topic:\n"${question}"\nProvide a clear explanation, a real-world example, and a quick memory tip or practice check.`;
+      const systemPrompt = "You are PlanDeck AI, a friendly high school tutor specializing in Psychology and study skills. Explain concepts clearly without just giving a bare answer—help the student truly learn it.";
+
+      await executeAiRequest(cost, prompt, systemPrompt);
+    }
+
+    async function executeAiRequest(cost, prompt, systemPrompt) {
+      const loadingEl = document.getElementById('aiLoadingState');
+      const outputEl = document.getElementById('aiOutputContainer');
+      const copyBtn = document.getElementById('copyAiBtn');
+
+      loadingEl.classList.remove('hidden');
+      outputEl.classList.add('hidden');
+      copyBtn.classList.add('hidden');
+
+      try {
+        const reply = await callGeminiWithBackoff(prompt, systemPrompt);
+        appState.points -= cost;
+        appState.lastAiResponse = reply;
+        saveState();
+        renderAll();
+
+        outputEl.innerHTML = formatSimpleMarkdown(reply);
+        copyBtn.classList.remove('hidden');
+        playGentleChime('success');
+        showToast(`Spent ${cost} points — AI study guide generated!`, 'success');
+      } catch (err) {
+        outputEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-rose-500/10 text-rose-600 text-xs">
+            <strong>Connection hiccup:</strong> Unable to reach the AI Tutor right now. No points were deducted—please try again in a moment!
+          </div>
+        `;
+      } finally {
+        loadingEl.classList.add('hidden');
+        outputEl.classList.remove('hidden');
+      }
+    }
+
+    function copyAiResponse() {
+      if (!appState.lastAiResponse) return;
+      const temp = document.createElement('textarea');
+      temp.value = appState.lastAiResponse;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Copied AI study notes to clipboard!', 'success');
+    }
+
+    // =========================================================
+    // AUTOMATED SMS & EMAIL REMINDER ENGINE
+    // =========================================================
+    function loadAlertSettingsUI() {
+      document.getElementById('userPhoneInput').value = appState.alerts.phone || '';
+      document.getElementById('userEmailInput').value = appState.alerts.email || '';
+      document.getElementById('rule24h').checked = appState.alerts.rule24h;
+      document.getElementById('rule2h').checked = appState.alerts.rule2h;
+      document.getElementById('ruleOverdue').checked = appState.alerts.ruleOverdue;
+
+      if (appState.alerts.phone || appState.alerts.email) {
+        document.getElementById('alertStatusDot').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('alertSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      appState.alerts.phone = document.getElementById('userPhoneInput').value.trim();
+      appState.alerts.email = document.getElementById('userEmailInput').value.trim();
+      appState.alerts.rule24h = document.getElementById('rule24h').checked;
+      appState.alerts.rule2h = document.getElementById('rule2h').checked;
+      appState.alerts.ruleOverdue = document.getElementById('ruleOverdue').checked;
+
+      saveState();
+      if (appState.alerts.phone || appState.alerts.email) {
+        document.getElementById('alertStatusDot').classList.remove('hidden');
+      }
+      showToast('Reminder contact & rules saved!', 'success');
+      checkAutomatedAlerts();
+    });
+
+    function dispatchSimulatedAlert(channel, recipient, subject, body) {
+      const entry = {
+        id: 'al-' + Date.now() + Math.random(),
+        channel,
+        recipient,
+        subject,
+        body,
+        timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      };
+      appState.alerts.log.unshift(entry);
+      if (appState.alerts.log.length > 20) appState.alerts.log.pop();
+      saveState();
+      renderAlertOutbox();
+    }
+
+    function sendTestAlert() {
+      const phone = document.getElementById('userPhoneInput').value.trim();
+      const email = document.getElementById('userEmailInput').value.trim();
+
+      if (!phone && !email) {
+        showToast('Enter a phone number or email address first!', 'warning');
+        return;
+      }
+
+      if (phone) {
+        dispatchSimulatedAlert('SMS', phone, 'PlanDeck Test Text', 'PlanDeck Psych Club: Your automated SMS study reminders are active!');
+      }
+      if (email) {
+        dispatchSimulatedAlert('Email', email, 'PlanDeck Study Reminder Connected', 'You will now receive automatic alerts before assignments & tests are due.');
+      }
+      playGentleChime('success');
+      showToast('Test reminder dispatched! Check the Outbox log.', 'success');
+    }
+
+    function checkAutomatedAlerts() {
+      const { phone, email, rule24h, rule2h, ruleOverdue, sentIds } = appState.alerts;
+      if (!phone && !email) return;
+
+      const now = new Date();
+      appState.tasks.forEach(task => {
+        if (task.completed) return;
+        const due = new Date(task.dueDate);
+        const diffHours = (due - now) / (1000 * 60 * 60);
+
+        let triggerKey = null;
+        let msg = '';
+
+        if (diffHours < 0 && ruleOverdue) {
+          triggerKey = `${task.id}-overdue`;
+          msg = `Overdue Check-In: "${task.title}" is past due. Complete it now to still claim 50% points!`;
+        } else if (diffHours >= 0 && diffHours <= 2 && rule2h) {
+          triggerKey = `${task.id}-2h`;
+          msg = `Urgent Reminder (Due in <2h): "${task.title}" (${task.duration}m est.) is due soon!`;
+        } else if (diffHours > 2 && diffHours <= 24 && rule24h) {
+          triggerKey = `${task.id}-24h`;
+          msg = `Upcoming Deadline (<24h): Remember to study/complete "${task.title}" for full points.`;
+        }
+
+        if (triggerKey && !sentIds.includes(triggerKey)) {
+          sentIds.push(triggerKey);
+          if (phone) dispatchSimulatedAlert('SMS', phone, 'PlanDeck Reminder', msg);
+          if (email) dispatchSimulatedAlert('Email', email, `PlanDeck Alert: ${task.title}`, msg);
+          showToast(`Auto-Reminder sent: ${task.title}`, 'info');
+        }
+      });
+      saveState();
+    }
+
+    function renderAlertOutbox() {
+      const container = document.getElementById('alertOutboxList');
+      if (!appState.alerts.log || appState.alerts.log.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 muted-text text-xs">
+            No alerts dispatched yet. Enter your phone/email on the left and click "Send Test Alert" or add an upcoming deadline!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.alerts.log.map(item => `
+        <div class="p-3 rounded-xl subtle-bg text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold accent-text">
+              <i class="fa-solid ${item.channel === 'SMS' ? 'fa-comment-sms' : 'fa-envelope'} mr-1"></i>
+              ${item.channel} → ${escapeHtml(item.recipient)}
+            </span>
+            <span class="text-[10px] muted-text">${item.timestamp}</span>
+          </div>
+          <p class="muted-text leading-snug">${escapeHtml(item.body)}</p>
+        </div>
+      `).join('');
+    }
+
+    function clearAlertLog() {
+      appState.alerts.log = [];
+      saveState();
+      renderAlertOutbox();
+    }
+
+    // =========================================================
+    // BOOTSTRAP APP ON LOAD
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyThemeObject(appState.theme);
+      loadAlertSettingsUI();
+
+      // Default due date input to 4 hours from now
+      const defaultDue = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      document.getElementById('taskDueDate').value =
+        `${defaultDue.getFullYear()}-${pad(defaultDue.getMonth() + 1)}-${pad(defaultDue.getDate())}T${pad(defaultDue.getHours())}:${pad(defaultDue.getMinutes())}`;
+
+      renderAll();
+      checkAutomatedAlerts();
+
+      // Check deadlines every 60 seconds
+      setInterval(() => {
+        renderAll();
+        checkAutomatedAlerts();
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
